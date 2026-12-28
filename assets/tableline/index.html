@@ -5,6 +5,9 @@
 </style>
 <main><header><a href="/">← Hamza Bin Maqsood</a><small>VOICE LAB / 01</small></header>
 <h1>TableLine</h1><p>Restaurant reservation dialer · Simulated line, no real calls or bookings.</p>
+<details open><summary>ElevenLabs AI host · Juniper Kitchen</summary>
+<p>Try a voice conversation with the AI host, or use the separate browser dialer below. Use fictional details only. Voice sessions use the demo’s limited ElevenLabs minutes.</p>
+<div class="row"><button id="connect">Load ElevenLabs agent</button><a href="prompt.txt">Agent instructions</a></div><p id="info" role="status"></p></details>
 <section><article><small>01 &nbsp; DIALER</small><p>Juniper Kitchen · ext. 101</p><div class="row"><input id="number" inputmode="tel" aria-label="Extension" maxlength="4" value="101"><button id="back" aria-label="Backspace">⌫</button></div>
 <div id="keys"></div><button id="call">Call restaurant</button><div id="end" class="row"><span id="status" role="status">Ready</span><span id="time">00:00</span></div></article>
 <article><div class="row"><small>02 &nbsp; CONVERSATION</small><label><input type="checkbox" id="sound" checked> Voice replies</label></div>
@@ -12,7 +15,5 @@
 <form><input id="msg" maxlength="140" placeholder="Type a reply…" aria-label="Your reply" disabled><button id="send" disabled>Send</button></form>
 <div class="row" id="tools"><button id="mic" disabled>Speak</button><button id="sample" disabled>Table for 4 at 7 pm</button><button id="staff" disabled>Staff</button></div>
 <p id="note">Browser speech recognition and speech synthesis. Use fictional details only. Audio may go to your browser’s speech service.</p></article></section>
-<details><summary>ElevenLabs Agents · Connect a test agent</summary><p>Optional separate voice session. Use a public agent ID from your ElevenLabs account. Usage counts against that account. Never enter an API key.</p>
-<div class="row"><input id="agent" placeholder="agent_…" aria-label="Public agent ID"><button id="connect">Load widget</button><a href="prompt.txt">Agent instructions</a></div><p id="info" role="status"></p></details>
 <footer>Built by <a href="/">Hamza Bin Maqsood</a> · <a href="/assets/Hamza_Bin_Maqsood_CV.pdf">Download CV</a></footer></main>
 <script src="dialer.js"></script></html>

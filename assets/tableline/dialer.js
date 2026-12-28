@@ -62,8 +62,9 @@ $('mic').onclick=()=>{
  r.onend=()=>{if(rec===r){rec=null;$('mic').textContent='Speak'}};r.start()
 };
 $('connect').onclick=()=>{
- const id=$('agent').value.trim();
- if(!/^agent_[a-zA-Z0-9_-]{8,100}$/.test(id))return $('info').textContent='Enter a public agent ID starting with agent_.';
+ const id='agent_6401maygra7me7r9ar3hafx4d8ad';
+ if(state!=='idle')stop('Ended');
+ speech?.cancel();
  const widget=document.createElement('elevenlabs-convai');widget.setAttribute('agent-id',id);
  const script=document.createElement('script');script.src='https://unpkg.com/@elevenlabs/convai-widget-embed';
  script.onerror=()=>{$('info').textContent='Widget unavailable. Reload to retry.'};
