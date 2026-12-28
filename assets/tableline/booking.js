@@ -2,81 +2,90 @@ const endpoint='https://hamza-cloud-kitchen.vercel.app/api/kitchen';
 const byId=id=>document.getElementById(id);
 const dishes={'Chicken biryani':650,'Paneer wrap':500,'Grilled chicken':850,'Mint lemonade':200,'Beef kebab':750,'Dal makhani':450,'Garlic naan':120,'Kheer':250};
 const menuText=Object.entries(dishes).map(([item,n])=>item+' '+n).join(', ');
-const instructions='Current demo menu in PKR: '+menuText+'. Delivery and pickup are available for practice orders. Ask for quantities and service time. For any booking, ask the guest to enter their name and WhatsApp in the booking panel, never aloud. Delivery address goes there too. Read back the details, then direct them to review and save on screen. Only the panel can save, issue IDs, change or cancel. For changes first ask them to open Manage using name, ID and private code on screen. Never invent a booking ID or claim a save.';
 async function kitchen(body,signal){
  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:signal||AbortSignal.timeout(16000)});
  const result=await r.json();
  if(!r.ok)throw Error(result.error||'Could not save. Please try again.');
  return result
 }
-const panel=byId('booking'), fields=panel.elements, note=byId('result'), manage=byId('manage');
-let loaded=null;
-const quantities={};
-for(const [dish,cost] of Object.entries(dishes)){
- const label=document.createElement('label'),q=document.createElement('input');
- q.type='number';q.min=0;q.max=10;q.value=0;q.setAttribute('aria-label',dish+' quantity');
- label.textContent=dish+' · Rs '+cost;label.append(q);byId('basket').append(label);quantities[dish]=q
-}
-function display(){
- const table=fields.kind.value==='table',delivery=fields.kind.value==='delivery';
- fields.guests.disabled=!table;fields.address.disabled=!delivery;
- fields.address.parentElement.hidden=!delivery;fields.guests.parentElement.hidden=!table;
- byId('basket').hidden=table;
- byId('sum').textContent=table?'': 'Order total · PKR '+Object.entries(quantities).reduce((n,[dish,q])=>n+dishes[dish]*Number(q.value),0);
- byId('remove').hidden=!loaded;byId('save').textContent=loaded?'Save changes':'Confirm and save';
- fields.guest.readOnly=!!loaded
-}
-function reset(){
- loaded=null;panel.reset();manage.reset();display()
-}
-byId('fresh').onclick=()=>{reset();note.textContent='Ready for a new request.'};
-panel.oninput=display;
-display();
-function draft(message){
- if(!message||panel.matches(':focus-within')||panel.querySelector('button:disabled'))return;
- const t=message.toLowerCase().replace(/([ap])\.\s*m\./g,'$1m').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/g,w=>String('one two three four five six seven eight nine ten'.split(' ').indexOf(w)+1));
- const time=t.match(/\b(1[0-2]|[1-9])(?::(\d\d))?\s*pm\b/);
- const guests=t.match(/(?:table for|party of|for) (\d)\b(?!:|\s*pm)|\b(\d) (?:guests|people)/);
- const today=localNow(),date=bookingDay(t,today);
- let changed=false;
- if(date){fields.date.value=new Date(date+' UTC').toISOString().slice(0,10);changed=true}
- if(time){fields.time.value=(12+Number(time[1])%12)+':'+(time[2]||'00');changed=true}
- if(/\b(delivery|deliver|pickup|takeaway)\b/.test(t)){
-  fields.kind.value=/deliver/.test(t)?'delivery':'pickup';changed=true
- }else if(/\b(table|reservation)\b/.test(t)){fields.kind.value='table';changed=true}
- if(guests&&fields.kind.value==='table'){fields.guests.value=guests[1]||guests[2];changed=true}
- for(const [dish,q] of Object.entries(quantities)){
-  const n=t.match(new RegExp('\\\\b(10|[1-9]) '+dish.toLowerCase()));
-  if(n){q.value=n[1];changed=true}
+const toolDescription='JSON string with action review, save, load or cancel. Review requires kind table/delivery/pickup, guest, phone (digits), when YYYY-MM-DDTHH:mm Islamabad, optional notes, guests integer for tables, items object mapping exact dish names to quantities for orders, address for delivery. Load requires guest and id. Save and cancel take no additional fields.';
+function voiceBooking(){
+ let pending,loaded,busy=false,confirmed=false,receipt='',uncertain=false;
+ const output=byId('result');
+ function heard(text){
+  if(!pending)return;
+  const words=text.trim().toLowerCase().replace(/[.,!?]/g,'').replace(/\s+/g,' ');
+  confirmed=/^(yes( please| confirm| thats correct| that's correct)?|i confirm|confirm|correct|go ahead|yes i confirm)$/.test(words);
+  if(!confirmed)pending=null
  }
- if(changed){display();byId('hint').textContent='Voice draft · Check every field and quantity before saving.'}
-}
-async function submit(action){
- const b=Object.fromEntries(new FormData(panel));
- b.action=action;b.when=b.date+'T'+b.time;b.guests=Number(b.guests);
- b.phone=b.phone.replace(/[ ()-]/g,'');
- b.items=Object.fromEntries(Object.entries(quantities).filter(([,q])=>+q.value).map(([dish,q])=>[dish,+q.value]));
- if(action==='load')Object.assign(b,Object.fromEntries(new FormData(manage)));
- else if(loaded)Object.assign(b,loaded);
- note.textContent='Working…';
- const buttons=document.querySelectorAll('#desk button');buttons.forEach(x=>x.disabled=true);
- try{
-  const r=await kitchen(b);
-  if(action==='cancel'){reset();note.textContent='Cancelled and removed.';return}
-  if(action==='load'){
-   reset();const d=r.details;
-   for(const key of ['kind','phone','guests','address','notes'])fields[key].value=d[key]??'';
-   fields.guest.value=b.guest;[fields.date.value,fields.time.value]=d.when.split('T');
-   for(const [dish,q] of Object.entries(quantities))q.value=d.items?.[dish]||0;
-   manage.parentElement.open=false
+ function review(data){
+  if(!['table','delivery','pickup'].includes(data.kind))return 'Ask which service.';
+  const guest=String(data.guest||'').trim(),phone=String(data.phone||'').replace(/[ ()-]/g,'');
+  if(guest.length<2||!/^\+?\d{10,15}$/.test(phone))return 'Ask for the fictional name and WhatsApp digits again.';
+  const when=String(data.when||''),t=Date.parse(when+':00+05:00');
+  if(!/^\d{4}-\d\d-\d\dT(1[2-9]:[0-5]\d|2[01]:[0-5]\d|22:00)$/.test(when)||!(t>Date.now())||t>Date.now()+31*86400000)return 'Ask for a valid future date and time during service.';
+  const d={guest,phone,when,kind:data.kind,notes:String(data.notes||'').slice(0,180)};
+  if(d.kind==='table'){
+   d.guests=Number(data.guests);
+   if(!Number.isInteger(d.guests)||d.guests<1||d.guests>8)return 'Ask for 1 to 8 guests.'
+  }else{
+   if(d.kind==='delivery'){
+    d.address=String(data.address||'').trim();
+    if(d.address.length<8)return 'Ask for a complete fictional delivery address.'
+   }
+   d.items={};let total=0;
+   for(const [name,n] of Object.entries(data.items||{})){
+    const dish=Object.keys(dishes).find(x=>x.toLowerCase()===name.toLowerCase());
+    if(!dish||!Number.isInteger(n)||n<1||n>10)return 'Check menu spelling and integer quantities from 1 to 10.';
+    d.items[dish]=n;total+=dishes[dish]*n
+   }
+   if(!total)return 'Ask for dishes and quantities.';
+   d.total=total
   }
-  loaded={id:r.id,code:r.code||b.code,revision:r.revision};
-  display();
-  note.textContent=(action==='load'?'Loaded. Review below.':'Saved in the demo database.')+' ID '+r.id+' · Private code '+loaded.code+' · Keep both for changes.';
-  if(current?.session?.sendContextualUpdate)current.session.sendContextualUpdate('The panel shows the demo request ID. Ask the guest to keep the receipt privately.');
- }catch(e){note.textContent=e.message}
- finally{buttons.forEach(x=>x.disabled=false);note.scrollIntoView({block:'nearest'})}
+  pending={...d,...loaded,action:loaded?'update':'create'};
+  return 'Not saved. Read back every detail, including phone digit by digit. Ask caller to say I confirm. '+JSON.stringify(d)
+ }
+ async function execute({payload}={}){
+  if(busy||uncertain)return 'Do not retry. Save status unknown. Never claim success.';
+  busy=true;
+  try{
+   const data=typeof payload==='string'?JSON.parse(payload):payload;
+   if(data.action==='save'){
+    if(!pending)return receipt||'No confirmed review. Review again and wait for I confirm.';
+    if(!confirmed)return 'Wait for caller to say I confirm, then call save.';
+    const request=pending;pending=null;confirmed=false;uncertain=true;
+    const r=await kitchen(request);
+    if(!r.id||r.id!==(request.id||r.id))throw Error();
+    uncertain=false;
+    const cancelled=request.action==='cancel';
+    loaded=cancelled?null:{id:r.id,code:r.code||request.code,revision:r.revision};
+    try{
+     if(cancelled)localStorage.removeItem('tableline:'+r.id);
+     else localStorage.setItem('tableline:'+r.id,loaded.code)
+    }catch{}
+    output.textContent=(cancelled?'Cancelled':'Saved')+' · ID '+r.id+(cancelled?'':' · Use this browser for changes.');
+    receipt=(cancelled?'Cancelled':'Saved in demo database')+'. Tell caller the exact ID slowly, character by character: '+r.id.match(/.{1,4}/g).map(x=>x.split('').join(' ')).join(', ')+'. Offer to repeat.';
+    return receipt
+   }
+   if(receipt&&data.action==='review')return receipt+' Start another call for a new request.';
+   confirmed=false;pending=null;receipt='';
+   if(data.action==='load'){
+    loaded=null;
+    const id=String(data.id).toLowerCase().replace(/[ -]/g,''),code=localStorage.getItem('tableline:'+id);
+    if(!code)return 'Use the originating browser and check the ID. Do not ask for a private code.';
+    const r=await kitchen({action:'load',guest:data.guest,id,code});
+    loaded={id,code,guest:data.guest,revision:r.revision};
+    return 'Loaded. Review changes before saving. '+JSON.stringify(r.details)
+   }
+   if(data.action==='cancel'&&loaded){
+    pending={...loaded,action:'cancel'};
+    return 'Read back cancellation and ask caller to say I confirm.'
+   }
+   if(data.action==='review')return review(data);
+   return 'Load the original request first.'
+  }catch{return uncertain?'Save not verified. Do not retry or announce a booking.':'No action taken. Check the fields and retry.'}
+  finally{busy=false}
+ }
+ return {execute,heard}
 }
-panel.onsubmit=e=>{e.preventDefault();submit(loaded?'update':'create')};
-manage.onsubmit=e=>{e.preventDefault();submit('load')};
-byId('remove').onclick=()=>{if(confirm('Cancel and remove this demo request?'))submit('cancel')};
+byId('menu').textContent=menuText;

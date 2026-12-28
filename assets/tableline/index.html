@@ -11,28 +11,14 @@
 <p>Islamabad · Noon to 10 pm daily · Book up to 30 days ahead</p>
 <label>Voice provider &nbsp;<select id="provider" autocomplete="off"><option value="eleven" selected>ElevenLabs</option><option value="google">Gemini 4 Live</option></select></label>
 <p>Try “A table for four tomorrow at 7 pm.” Then ask “Could we move it to Friday?” or ask about takeaway.</p>
-<p id="privacy">Audio goes to ElevenLabs and may be recorded. Use fictional details only. Calls last up to two minutes.</p>
-<div class="row"><button id="connect">Start voice call</button><a href="prompt.txt?v=4">Agent instructions</a></div><p id="info" role="status"></p></details>
-<article id="desk">
-<small>RESERVATIONS &amp; ORDERS</small>
-<h2>Review your request</h2>
-<p id="hint">Start here or speak to the host. Only the confirmation button saves your request.</p>
-<details><summary>Manage an existing request</summary>
-<form id="manage" autocomplete="off"><label>Original name<input name="guest" required></label><label>Request ID<input name="id" required></label><label>Private code<input name="code" type="password" required></label><button>Load request</button></form></details>
-<p id="result" role="status"></p>
-<form id="booking" autocomplete="off">
-<label>Service<select name="kind"><option value="table">Reserve a table</option><option value="delivery">Delivery</option><option value="pickup">Pickup</option></select></label>
-<label>Guests<input name="guests" type="number" min="1" max="8" required value="2"></label>
-<label>Date in Islamabad<input name="date" type="date" required></label>
-<label>Time · noon to 10 pm<input name="time" type="time" min="12:00" max="22:00" required></label>
-<div id="basket" class="wide"></div><strong id="sum" class="wide"></strong>
-<label>Name<input name="guest" minlength="2" maxlength="70" required></label>
-<label>WhatsApp number<input type="tel" name="phone" maxlength="20" required></label>
-<label class="wide">Delivery address in Islamabad<input name="address" minlength="8" maxlength="200" required></label>
-<label class="wide">Special requests<input name="notes" maxlength="180"></label>
-<p class="wide">Portfolio demo only. Use fictional contact details and addresses. Saved requests expire 24 hours after service and are purged on the next API request. No actual booking, WhatsApp message or dispatch.</p>
-<div class="row wide"><button id="save">Confirm and save</button><button id="fresh" type="button">New request</button><button id="remove" type="button" hidden>Cancel request</button></div>
-</form></article>
+<p id="privacy">Audio goes to ElevenLabs and may be recorded. Use fictional details only. Calls last up to three minutes.</p>
+<div class="row"><button id="connect">Start voice call</button><a href="prompt.txt?v=5">Agent instructions</a></div><p id="info" role="status"></p></details>
+<article id="desk"><small>VOICE BOOKING</small>
+<h2>Book entirely by voice</h2>
+<p>Give a fictional name and WhatsApp number. For delivery, include a fictional address. Check the spoken summary, then say “I confirm”.</p>
+<p id="result" role="status">Your booking ID will appear here after the host saves it.</p>
+<p>Demo only. Voice providers process your audio. Neon stores confirmed requests until 24 hours after service, with cleanup on the next request. A private code stays in this browser for changes. No food or messages are sent.</p>
+<details><summary>Menu · PKR</summary><p id="menu"></p></details></article>
 <section><article><small>01 &nbsp; DIALER SIMULATION</small><p>Hamza Cloud Kitchen · ext. 101</p><div class="row"><input id="number" inputmode="tel" aria-label="Extension" maxlength="4" value="101"><button id="back" aria-label="Backspace">⌫</button></div>
 <div id="keys"></div><button id="call">Simulate call</button><div id="end" class="row"><span id="status" role="status">Ready</span><span id="time">00:00</span></div></article>
 <article><div class="row"><small>02 &nbsp; CONVERSATION</small><label><input type="checkbox" id="sound" checked> Voice replies</label></div>
@@ -41,4 +27,4 @@
 <div class="row" id="tools"><button id="mic" disabled>Speak</button><button id="sample" disabled>Table for 4 tomorrow at 7 pm</button><button id="staff" disabled>Staff</button></div>
 <p id="note">Browser speech recognition and speech synthesis. Use fictional details only. Audio may go to your browser’s speech service.</p></article></section>
 <footer>Built by <a href="/">Hamza Bin Maqsood</a> · <a href="/assets/Hamza_Bin_Maqsood_CV.pdf">Download CV</a></footer></main>
-<script src="booking.js?v=4"></script><script src="gemini.js?v=4"></script><script src="dialer.js?v=voice4"></script></html>
+<script src="booking.js?v=5"></script><script src="gemini.js?v=5"></script><script src="dialer.js?v=voice5"></script></html>
