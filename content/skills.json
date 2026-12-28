@@ -5,7 +5,11 @@
       "RAG",
       "Gemini",
       "pgvector",
-      "n8n"
+      "n8n",
+      "Speech-to-text (STT)",
+      "Text-to-speech (TTS)",
+      "Web Speech API",
+      "Dialer prototypes"
     ],
     "visible": true,
     "order": 1

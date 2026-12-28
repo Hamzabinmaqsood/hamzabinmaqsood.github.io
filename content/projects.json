@@ -1,5 +1,42 @@
 [
   {
+    "title": "TableLine — Restaurant voice assistant and dialer",
+    "shortTitle": "TableLine",
+    "slug": "tableline",
+    "category": "Personal",
+    "discipline": "AI engineering",
+    "role": "Voice interface and call flow development",
+    "visible": true,
+    "order": -2,
+    "style": "screen",
+    "description": "A browser dialer for simulated restaurant calls. Speak or type a table request, correct the party size and confirm the booking. Includes an optional ElevenLabs agent connection.",
+    "tags": [
+      "Dialer",
+      "STT / TTS",
+      "ElevenLabs",
+      "JavaScript",
+      "Web Speech API"
+    ],
+    "live": "https://hamzabinmaqsood.github.io/assets/tableline/",
+    "liveLabel": "Try dialer",
+    "liveNote": "Dial extension 101. This prototype simulates calls without contacting a restaurant.",
+    "github": "https://github.com/Hamzabinmaqsood/hamzabinmaqsood.github.io/tree/main/assets/tableline",
+    "points": [
+      "Try “Table for four at 7 pm”, then “for six”. The assistant retains the time and reads back the corrected party size before confirming.",
+      "The dialer tracks ringing, connection time and the final outcome. Guests can cancel or request a staff handoff. All outcomes are simulated.",
+      "Browser speech recognition transcribes each turn. A rule-based parser checks the details and speech synthesis reads the reply. Typed input works without a microphone.",
+      "The separate ElevenLabs Agents widget accepts a public agent ID. I wrote instructions for a restaurant assistant that collects missing details and avoids making real bookings."
+    ],
+    "architecture": "Dial → Connect → Transcribe → Validate details → Read back → Confirm or request staff",
+    "gallery": [
+      {
+        "image": "assets/images/projects/tableline.jpg",
+        "caption": "TableLine call in progress with a reservation read-back"
+      }
+    ],
+    "seoDescription": "Try Hamza Bin Maqsood’s restaurant dialer prototype with speech recognition, voice replies and reservation confirmation."
+  },
+  {
     "title": "CiteTrail — Verified LangGraph Agentic RAG & MCP Platform",
     "shortTitle": "CiteTrail",
     "slug": "citetrail",
