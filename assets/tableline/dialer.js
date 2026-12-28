@@ -28,28 +28,56 @@ $('call').onclick=()=>{
  speech?.cancel();
  if(state!=='idle')return stop('Ended');
  if($('number').value!=='101')return stop('Use extension 101');
- state='ringing';$('log').replaceChildren();$('time').textContent='00:00';$('msg').value='';size=slot='';controls();$('status').textContent='Ringing…';
+ state='ringing';$('log').replaceChildren();$('time').textContent='00:00';$('msg').value='';size=slot=day='';controls();$('status').textContent='Ringing…';
  timer=setTimeout(()=>{
   state='active';controls();start=Date.now();$('status').textContent='Connected';
   timer=setInterval(()=>{$('time').textContent=new Date(Date.now()-start).toISOString().slice(14,19)},1000);
-  line('Welcome to Juniper Kitchen. How many guests, and what time tonight?');$('msg').focus()
+  line('Welcome to Hamza Cloud Kitchen. What day, time and party size would you like?');$('msg').focus()
  },650)
 };
+let day='';
+const localNow=()=>new Date(Date.now()+5*3600000);
+const dateLabel=d=>d.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function bookingDay(t,now){
+ const match=t.match(/\b(day after tomorrow|tomorrow|today|tonight|yesterday|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{4}-\d\d-\d\d)\b/);
+ if(!match)return null;
+ const key=match[0],date=new Date(now);
+ date.setUTCHours(0,0,0,0);
+ const offset={'day after tomorrow':2,tomorrow:1,today:0,tonight:0,yesterday:-1}[key];
+ if(offset!==undefined)date.setUTCDate(date.getUTCDate()+offset);
+ else if(key.includes('-')){
+  const d=new Date(key);
+  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==key||d<date||d-date>30*86400000)return false;
+  return dateLabel(d)
+ }else{
+  const weekday='sunday monday tuesday wednesday thursday friday saturday'.split(' ').indexOf(key);
+  date.setUTCDate(date.getUTCDate()+((weekday-date.getUTCDay()+7)%7||7))
+ }
+ return offset===-1?false:dateLabel(date)
+}
 function reply(input){
  if(state!=='active'||!input.trim())return;
  rec?.abort();line(input,true);$('msg').value='';
  const t=input.toLowerCase().replace(/([ap])\.\s*m\./g,'$1m').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/g,w=>String('one two three four five six seven eight nine ten'.split(' ').indexOf(w)+1));
  if(/\b(staff|human|manager|person)\b/.test(t)){line('Staff handoff requested. This simulation ends here.');return stop('Handoff requested')}
  if(/\bcancel\b/.test(t)){line('Request cancelled.');return stop('Cancelled')}
+ const now=localNow(),chosen=bookingDay(t,now);
+ if(chosen===false){day='';return line('Choose today or a date within the next 30 days.')}
+ if(chosen)day=chosen;
  const h=t.match(/\b(\d{1,2})(?::(\d\d))?\s*(am|pm)\b/);
- const n=t.match(/(?:\bfor |party of |^)(\d+)\b(?!:|\s*[ap]m)|\b(\d+)\s*(?:guests|people)/);
+ const n=t.replace(/\d{4}-\d\d-\d\d/g,'').match(/(?:\bfor |party of |^)(\d+)\b(?!:|\s*[ap]m)|\b(\d+)\s*(?:guests|people)/);
  if(n){size=n[1]||n[2];if(+size<1||+size>8){size='';return line('Choose one to eight guests or ask for staff.')}}
- if(h){slot='';if(h[3]!=='pm'||+h[1]<5||+h[1]>9||+h[2]>59||(+h[1]===9&&+h[2]))return line('Please choose a time from 5 pm to 9 pm.');slot=h[0]}
+ if(h){slot='';if(h[3]!=='pm'||(+h[1]<1||+h[1]===11||+h[1]>12)||+h[2]>59||(+h[1]===10&&+h[2]))return line('Please choose a time from noon to 10 pm.');slot=h[0]}
  if(!size)return line('How many guests?');
- if(!slot)return line('What time tonight? Try 7 pm.');
- if(!n&&!h&&/^(yes|confirm|correct)[.! ]*$/.test(t)){line('Confirmed for '+size+' at '+slot+'. This was a practice booking.');return stop('Demo confirmed')}
- if(!n&&!h&&/^no\b/.test(t)){size=slot='';return line('Let’s start again. How many guests and what time?')}
- line('Table for '+size+' at '+slot+' tonight. Say yes to confirm or give a correction.')
+ if(!day)return line('Which day? Try tomorrow, Friday or YYYY-MM-DD.');
+ if(!slot)return line('What time? Try 7 pm.');
+ const parts=slot.match(/(\d+)(?::(\d\d))?/);
+ if(day===dateLabel(now)&&((+parts[1]%12+12)*60+Number(parts[2]||0)<=now.getUTCHours()*60+now.getUTCMinutes())){
+  day='';return line('That time has passed in Islamabad. Would tomorrow work?')
+ }
+ if(!chosen&&!n&&!h&&/^(yes|confirm|correct)[.! ]*$/.test(t)){line('Confirmed for '+size+' at '+slot+' on '+day+'. This was a practice booking.');return stop('Demo confirmed')}
+ if(!chosen&&!n&&!h&&/^no\b/.test(t)){size=slot=day='';return line('Let’s start again. How many guests and what time?')}
+ line('Table for '+size+' at '+slot+' on '+day+'. Say yes to confirm or give a correction.')
 }
 document.querySelector('form').onsubmit=e=>{e.preventDefault();reply($('msg').value)};
 for(const id of ['staff','sample']) $(id).onclick=()=>reply($(id).textContent);
@@ -61,11 +89,18 @@ $('mic').onclick=()=>{
  r.onerror=e=>{if(e.error!=='aborted')$('note').textContent='Speech unavailable. Type your reply instead.'};
  r.onend=()=>{if(rec===r){rec=null;$('mic').textContent='Speak'}};r.start()
 };
+const provider=$('provider');
+provider.value='eleven';
+provider.onchange=()=>{
+ const google=provider.value==='google';
+ $('credentials').hidden=!google;$('key').value='';$('info').textContent='';
+ $('privacy').textContent=(google?'Google may use free-tier audio to improve its products.':'Audio goes to ElevenLabs and may be recorded.')+' Use fictional details only. Calls last up to two minutes.'
+};
 let current;
 const button=$('connect'), info=$('info');
 async function finish(call,message){
  if(current!==call)return;
- current=null;
+ current=null;provider.disabled=false;$('key').disabled=false;$('key').value='';
  clearTimeout(call.timeout);
  button.textContent='Start voice call';
  $('call').disabled=false;
@@ -76,6 +111,9 @@ button.onclick=async()=>{
  if(current)return finish(current,'Call ended.');
  if(state!=='idle')stop('Ended');
  speech?.cancel();
+ const google=provider.value==='google';
+ if(google&&!$('key').value.trim()){info.textContent='Enter a free-tier key first.';$('key').focus();return}
+ provider.disabled=true;$('key').disabled=true;
  const call=current={};
  button.textContent='End voice call';
  $('call').disabled=true;
@@ -84,9 +122,11 @@ button.onclick=async()=>{
  call.timeout=setTimeout(()=>finish(call,'Connection timed out. Check your microphone and retry.'),30000);
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const now=localNow(),clock='Current Islamabad time: '+dateLabel(now)+' '+now.toISOString().slice(11,16)+' PKT. Tomorrow is '+dateLabel(new Date(+now+86400000))+'.';
+  if(google&&current===call){status('Connecting to Gemini…');await gemini(call,stream,status,clock);return}
   stream.getTracks().forEach(track=>track.stop());
   if(current!==call)return;
-  status('Connecting to Juniper Kitchen…');
+  status('Connecting to Hamza Cloud Kitchen…');
   const {VoiceConversation}=await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.45.0/+esm');
   if(current!==call)return;
   const session=await VoiceConversation.startSession({
@@ -96,14 +136,14 @@ button.onclick=async()=>{
    onError:()=>finish(call,'Voice unavailable. Check your connection or try the simulation below.')
   });
   if(current!==call)return session.endSession();
-  call.session=session;
+  call.session=session;session.sendContextualUpdate?.(clock);
   clearTimeout(call.timeout);
   call.timeout=setTimeout(()=>finish(call,'Two-minute demo complete.'),120000);
   if(info.textContent.startsWith('Connecting'))status('Connected · Listen for the greeting.');
  }catch(e){
   finish(call,['NotAllowedError','NotFoundError','NotReadableError'].includes(e.name)?
    'Allow microphone access in browser settings and check your input device.':
-   'Could not connect to ElevenLabs. Retry in Chrome or use the simulation below.');
+   google?'Gemini unavailable. Check your key and free quota, or choose ElevenLabs.':'Could not connect to ElevenLabs. Retry in Chrome or use the simulation below.');
  }
 };
 window.addEventListener('pagehide',()=>{if(current)finish(current,'Call ended.')});
