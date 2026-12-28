@@ -57,13 +57,14 @@ function bookingDay(t,now){
 }
 function reply(input){
  if(state!=='active'||!input.trim())return;
- rec?.abort();line(input,true);$('msg').value='';
+ rec?.abort();draft(input);line(input,true);$('msg').value='';
  const t=input.toLowerCase().replace(/([ap])\.\s*m\./g,'$1m').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/g,w=>String('one two three four five six seven eight nine ten'.split(' ').indexOf(w)+1));
  if(/\b(staff|human|manager|person)\b/.test(t)){line('Staff handoff requested. This simulation ends here.');return stop('Handoff requested')}
  if(/\bcancel\b/.test(t)){line('Request cancelled.');return stop('Cancelled')}
  const now=localNow(),chosen=bookingDay(t,now);
  if(chosen===false){day='';return line('Choose today or a date within the next 30 days.')}
  if(chosen)day=chosen;
+ if(/menu|dishes/.test(t))return line(menuText+" PKR. Choose Delivery or Pickup in the request form.");
  const h=t.match(/\b(\d{1,2})(?::(\d\d))?\s*(am|pm)\b/);
  const n=t.replace(/\d{4}-\d\d-\d\d/g,'').match(/(?:\bfor |party of |^)(\d+)\b(?!:|\s*[ap]m)|\b(\d+)\s*(?:guests|people)/);
  if(n){size=n[1]||n[2];if(+size<1||+size>8){size='';return line('Choose one to eight guests or ask for staff.')}}
@@ -79,7 +80,7 @@ function reply(input){
  if(!chosen&&!n&&!h&&/^no\b/.test(t)){size=slot=day='';return line('Let’s start again. How many guests and what time?')}
  line('Table for '+size+' at '+slot+' on '+day+'. Say yes to confirm or give a correction.')
 }
-document.querySelector('form').onsubmit=e=>{e.preventDefault();reply($('msg').value)};
+$('msg').form.onsubmit=e=>{e.preventDefault();reply($('msg').value)};
 for(const id of ['staff','sample']) $(id).onclick=()=>reply($(id).textContent);
 $('sound').onchange=()=>speech?.cancel();
 $('mic').onclick=()=>{
@@ -93,14 +94,14 @@ const provider=$('provider');
 provider.value='eleven';
 provider.onchange=()=>{
  const google=provider.value==='google';
- $('credentials').hidden=!google;$('key').value='';$('info').textContent='';
+ $('info').textContent='';
  $('privacy').textContent=(google?'Google may use free-tier audio to improve its products.':'Audio goes to ElevenLabs and may be recorded.')+' Use fictional details only. Calls last up to two minutes.'
 };
 let current;
 const button=$('connect'), info=$('info');
 async function finish(call,message){
  if(current!==call)return;
- current=null;provider.disabled=false;$('key').disabled=false;$('key').value='';
+ current=null;provider.disabled=false;
  clearTimeout(call.timeout);
  button.textContent='Start voice call';
  $('call').disabled=false;
@@ -112,8 +113,7 @@ button.onclick=async()=>{
  if(state!=='idle')stop('Ended');
  speech?.cancel();
  const google=provider.value==='google';
- if(google&&!$('key').value.trim()){info.textContent='Enter a free-tier key first.';$('key').focus();return}
- provider.disabled=true;$('key').disabled=true;
+ provider.disabled=true;
  const call=current={};
  button.textContent='End voice call';
  $('call').disabled=true;
@@ -131,19 +131,20 @@ button.onclick=async()=>{
   if(current!==call)return;
   const session=await VoiceConversation.startSession({
    agentId:'agent_6401maygra7me7r9ar3hafx4d8ad',connectionType:'webrtc',
+   onMessage:({message,source})=>{if(source==='user'&&current===call)draft(message)},
    onModeChange:({mode})=>status(mode==='speaking'?'Host speaking…':'Listening · Speak now'),
    onDisconnect:()=>finish(call,'Disconnected. Start another call to retry.'),
    onError:()=>finish(call,'Voice unavailable. Check your connection or try the simulation below.')
   });
   if(current!==call)return session.endSession();
-  call.session=session;session.sendContextualUpdate?.(clock);
+  call.session=session;session.sendContextualUpdate?.(clock+" "+instructions);
   clearTimeout(call.timeout);
   call.timeout=setTimeout(()=>finish(call,'Two-minute demo complete.'),120000);
   if(info.textContent.startsWith('Connecting'))status('Connected · Listen for the greeting.');
  }catch(e){
   finish(call,['NotAllowedError','NotFoundError','NotReadableError'].includes(e.name)?
    'Allow microphone access in browser settings and check your input device.':
-   google?'Gemini unavailable. Check your key and free quota, or choose ElevenLabs.':'Could not connect to ElevenLabs. Retry in Chrome or use the simulation below.');
+   google?'Gemini unavailable. Try later, or choose ElevenLabs.':'Could not connect to ElevenLabs. Retry in Chrome or use the simulation below.');
  }
 };
 window.addEventListener('pagehide',()=>{if(current)finish(current,'Call ended.')});

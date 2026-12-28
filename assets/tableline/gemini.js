@@ -1,15 +1,3 @@
-// Only an ephemeral token travels over the WebSocket.
-async function token(key,signal){
- const after=ms=>new Date(Date.now()+ms).toISOString();
- const response=await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens',{
-  method:'POST',signal,headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
-  body:JSON.stringify({uses:1,expireTime:after(240000),newSessionExpireTime:after(60000)})
- });
- if(!response.ok)throw Error('Token rejected');
- const {name}=await response.json();
- if(!name)throw Error('Missing token');
- return name
-}
 async function gemini(call,stream,status,clock){
  const controller=new AbortController(),signal=controller.signal;
  let ws,ctx,source,node,next=0,ready=false;
@@ -23,9 +11,9 @@ async function gemini(call,stream,status,clock){
   node?.disconnect();source?.disconnect();interrupt();return ctx?.close()
  }};
  ctx=new AudioContext({sampleRate:16000});
- const key=$('key').value.trim();$('key').value='';
- const [auth,prompt]=await Promise.all([token(key,signal),
-  fetch('prompt.txt?v=3',{signal}).then(r=>{if(!r.ok)throw Error();return r.text()}),
+ let transcript='';
+ const [auth,prompt]=await Promise.all([kitchen({action:'token'},signal).then(r=>r.name),
+  fetch('prompt.txt?v=4',{signal}).then(r=>{if(!r.ok)throw Error();return r.text()}),
   ctx.resume(),ctx.audioWorklet.addModule('mic.js')]);
  if(signal.aborted)return;
  source=ctx.createMediaStreamSource(stream);
@@ -33,9 +21,9 @@ async function gemini(call,stream,status,clock){
  ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(auth));
  ws.binaryType='arraybuffer';
  const send=data=>ws.send(JSON.stringify(data));
- const fail=()=>finish(call,'Gemini disconnected. Check free quota, key permissions and network, or choose ElevenLabs.');
+ const fail=()=>finish(call,'Gemini disconnected. Check free quota, network, or choose ElevenLabs.');
  ws.onerror=ws.onclose=fail;
- ws.onopen=()=>send({setup:{model:'models/gemini-4-live',generationConfig:{responseModalities:['AUDIO']},
+ ws.onopen=()=>send({setup:{model:'models/gemini-4-live',inputAudioTranscription:{},generationConfig:{responseModalities:['AUDIO']},
   systemInstruction:{parts:[{text:prompt+'\n'+clock}]}}});
  node.port.onmessage=({data})=>{
   if(ready&&ws.readyState===1&&ws.bufferedAmount<64000)
@@ -53,6 +41,8 @@ async function gemini(call,stream,status,clock){
     source.connect(node).connect(ctx.destination);status('Connected · Listen for the greeting or say hello.');return
    }
    const content=msg.serverContent;
+   if(content?.inputTranscription?.text)transcript+=content.inputTranscription.text;
+   if(transcript&&(content?.turnComplete||content?.modelTurn)){draft(transcript);transcript=''}
    if(content?.interrupted){interrupt();status('Listening · Speak now');return}
    for(const {inlineData:d} of content?.modelTurn?.parts||[]){
     if(!d?.mimeType?.startsWith('audio/pcm'))continue;

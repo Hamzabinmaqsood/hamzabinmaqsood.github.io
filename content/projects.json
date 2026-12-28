@@ -9,7 +9,7 @@
     "visible": true,
     "order": -2,
     "style": "screen",
-    "description": "A browser dialer for simulated restaurant calls. Speak or type a table request, correct the party size and confirm the booking. Call Hamza Cloud Kitchen with ElevenLabs or Gemini 4 Live (bring a free-tier key).",
+    "description": "A browser dialer for simulated restaurant calls. Speak or type a table request, correct the party size and confirm the booking. Call Hamza Cloud Kitchen with ElevenLabs or Gemini 4 Live.",
     "tags": [
       "Dialer",
       "STT / TTS",
@@ -26,7 +26,7 @@
       "Try “Table for four at 7 pm”, then “for six”. The assistant retains the time and reads back the corrected party size before confirming.",
       "The dialer tracks ringing, connection time and the final outcome. Guests can cancel or request a staff handoff. All outcomes are simulated.",
       "Browser speech recognition transcribes each turn. A rule-based parser checks the details and speech synthesis reads the reply. Typed input works without a microphone.",
-      "The AI hosts handle future reservations, menu questions and pickup requests. ElevenLabs is the default. Gemini 4 Live streams microphone audio using a single-use token."
+      "The AI hosts handle future reservations, menu questions, delivery and pickup requests. ElevenLabs is the default. Gemini 4 Live streams microphone audio using a single-use token."
     ],
     "architecture": "Dial → Connect → Transcribe → Validate details → Read back → Confirm or request staff",
     "gallery": [

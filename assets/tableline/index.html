@@ -3,18 +3,37 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#16353a,transparent 54%),#091215;color:#edf6f5;font:16px/1.5 system-ui}main{max-width:1020px;margin:auto;padding:28px 5%}header,.row,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}a,small,label{color:#92e9c7}a{text-decoration:none}h1{font-size:clamp(35px,6vw,60px);letter-spacing:-.05em;margin:28px 0 0}p{color:#acbfbe;margin:6px 0 18px}section{display:grid;grid-template-columns:300px 1fr;gap:18px;margin:24px 0}article,details{padding:22px;border:1px solid #2d4546;border-radius:20px;background:#101f23}article{min-width:0}button,input{border:1px solid #365154;border-radius:11px;background:#1b3035;color:inherit;padding:11px;font:inherit}button,summary{cursor:pointer}button:hover{border-color:#95f1cd}button:disabled{opacity:.45;cursor:default}input{min-width:0;flex:1;background:#09171b}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:15px 0}#keys button{font-size:19px;padding:8px}#call{background:#93f0c9;color:#09241d;width:100%;font-weight:700}#log{height:195px;overflow:auto;margin:14px 0;overflow-wrap:anywhere}#log div{background:#1a3437;padding:9px 14px;border-radius:12px;margin:8px 0;width:fit-content}#log .user{background:#354047;margin-left:auto}small{letter-spacing:.1em;font-weight:600}summary{color:#9cf1cd}footer{margin-top:22px;font-size:14px}#tools button{font-size:14px}#number{width:70%;font-size:20px}#status{color:#ffc97b}#note{font-size:14px}#end{margin-top:10px}#tools{margin-top:12px}@media(max-width:730px){section{grid-template-columns:1fr}#keys{display:none}#call{margin-top:15px}article{padding:15px}h1{margin-top:15px}}
 #connect{background:#93f0c9;color:#09241d;font-weight:bold;padding:13px 24px}select{font:inherit;background:#102b2e;color:white;padding:10px;border:1px solid #527371;border-radius:10px}#key{width:100%;margin-bottom:10px}#info{color:#ffc97b;margin:12px 0 0}#privacy{font-size:14px}summary{font-size:20px;font-weight:600}
+#desk{margin:18px 0}#desk form,#basket:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}#desk input,#desk select{display:block;width:100%;margin-top:5px}#desk details{padding:12px}#desk summary{font-size:16px}#desk form{margin-top:14px}#result{color:#ffd993;overflow-wrap:anywhere;margin:15px 0}.wide{grid-column:1/-1}#save{background:#93f0c9;color:#09241d;font-weight:700}#desk h2{margin:8px 0}#desk p{font-size:14px}#desk label{font-size:15px}
 </style>
 <main><header><a href="/">← Hamza Bin Maqsood</a><small>VOICE LAB / 01</small></header>
 <h1>TableLine</h1><p>Live browser voice chat · Practice reservations only. No phone number is dialed.</p>
 <details open><summary>Hamza Cloud Kitchen</summary>
 <p>Islamabad · Noon to 10 pm daily · Book up to 30 days ahead</p>
 <label>Voice provider &nbsp;<select id="provider" autocomplete="off"><option value="eleven" selected>ElevenLabs</option><option value="google">Gemini 4 Live</option></select></label>
-<div id="credentials" hidden><p>Use a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio key</a> from a project with billing disabled. Paid projects may incur charges. Your key goes directly to Google for a single-use token.</p>
-<input type="password" id="key" aria-label="Gemini free-tier API key" placeholder="Your free-tier Gemini API key" autocomplete="off"></div>
 <p>Try “A table for four tomorrow at 7 pm.” Then ask “Could we move it to Friday?” or ask about takeaway.</p>
 <p id="privacy">Audio goes to ElevenLabs and may be recorded. Use fictional details only. Calls last up to two minutes.</p>
-<div class="row"><button id="connect">Start voice call</button><a href="prompt.txt?v=3">Agent instructions</a></div><p id="info" role="status"></p></details>
-<section><article><small>01 &nbsp; DIALER SIMULATION</small><p>Juniper Kitchen · ext. 101</p><div class="row"><input id="number" inputmode="tel" aria-label="Extension" maxlength="4" value="101"><button id="back" aria-label="Backspace">⌫</button></div>
+<div class="row"><button id="connect">Start voice call</button><a href="prompt.txt?v=4">Agent instructions</a></div><p id="info" role="status"></p></details>
+<article id="desk">
+<small>RESERVATIONS &amp; ORDERS</small>
+<h2>Review your request</h2>
+<p id="hint">Start here or speak to the host. Only the confirmation button saves your request.</p>
+<details><summary>Manage an existing request</summary>
+<form id="manage" autocomplete="off"><label>Original name<input name="guest" required></label><label>Request ID<input name="id" required></label><label>Private code<input name="code" type="password" required></label><button>Load request</button></form></details>
+<p id="result" role="status"></p>
+<form id="booking" autocomplete="off">
+<label>Service<select name="kind"><option value="table">Reserve a table</option><option value="delivery">Delivery</option><option value="pickup">Pickup</option></select></label>
+<label>Guests<input name="guests" type="number" min="1" max="8" required value="2"></label>
+<label>Date in Islamabad<input name="date" type="date" required></label>
+<label>Time · noon to 10 pm<input name="time" type="time" min="12:00" max="22:00" required></label>
+<div id="basket" class="wide"></div><strong id="sum" class="wide"></strong>
+<label>Name<input name="guest" minlength="2" maxlength="70" required></label>
+<label>WhatsApp number<input type="tel" name="phone" maxlength="20" required></label>
+<label class="wide">Delivery address in Islamabad<input name="address" minlength="8" maxlength="200" required></label>
+<label class="wide">Special requests<input name="notes" maxlength="180"></label>
+<p class="wide">Portfolio demo only. Use fictional contact details and addresses. Saved requests expire 24 hours after service and are purged on the next API request. No actual booking, WhatsApp message or dispatch.</p>
+<div class="row wide"><button id="save">Confirm and save</button><button id="fresh" type="button">New request</button><button id="remove" type="button" hidden>Cancel request</button></div>
+</form></article>
+<section><article><small>01 &nbsp; DIALER SIMULATION</small><p>Hamza Cloud Kitchen · ext. 101</p><div class="row"><input id="number" inputmode="tel" aria-label="Extension" maxlength="4" value="101"><button id="back" aria-label="Backspace">⌫</button></div>
 <div id="keys"></div><button id="call">Simulate call</button><div id="end" class="row"><span id="status" role="status">Ready</span><span id="time">00:00</span></div></article>
 <article><div class="row"><small>02 &nbsp; CONVERSATION</small><label><input type="checkbox" id="sound" checked> Voice replies</label></div>
 <div id="log" role="log"><p>Call 101, then say or type “Table for four tomorrow at 7 pm”. Ask for staff to test a handoff.</p></div>
@@ -22,4 +41,4 @@
 <div class="row" id="tools"><button id="mic" disabled>Speak</button><button id="sample" disabled>Table for 4 tomorrow at 7 pm</button><button id="staff" disabled>Staff</button></div>
 <p id="note">Browser speech recognition and speech synthesis. Use fictional details only. Audio may go to your browser’s speech service.</p></article></section>
 <footer>Built by <a href="/">Hamza Bin Maqsood</a> · <a href="/assets/Hamza_Bin_Maqsood_CV.pdf">Download CV</a></footer></main>
-<script src="gemini.js?v=3"></script><script src="dialer.js?v=voice3"></script></html>
+<script src="booking.js?v=4"></script><script src="gemini.js?v=4"></script><script src="dialer.js?v=voice4"></script></html>
