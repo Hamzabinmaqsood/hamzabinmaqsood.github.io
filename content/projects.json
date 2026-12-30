@@ -220,30 +220,37 @@
   },
   {
     "example": "leads",
-    "title": "AI Lead Router",
+    "title": "AI Lead Router v2",
     "category": "Personal",
-    "description": "An n8n workflow scores new inquiries, logs them in Google Sheets and alerts the sales team in Discord with a draft reply.",
+    "description": "Gemini scores sales enquiries. A Python service tracks each lead so a failed alert can resume without repeating the CRM write.",
     "tags": [
       "n8n",
       "Gemini",
+      "Python",
+      "SQLite",
       "Google Sheets",
+      "Discord",
       "Docker"
     ],
     "github": "https://github.com/Hamzabinmaqsood/n8n-lead-agent",
     "points": [
-      "A webhook receives the original inquiry. Gemini returns a structured score, a short summary and a suggested response.",
-      "Every lead gets a row in Google Sheets. A configurable score threshold decides which inquiries also trigger an alert.",
-      "The workflow JSON and Docker Compose setup are in the repository. Move the cutoff in the example to see who would trigger an alert."
+      "I connected Gemini, Google Sheets and Discord in n8n and tested how the workflow recovers when a service fails. Gemini drafts a reply for human review. A score of 7 or higher triggers a sales alert.",
+      "The Python service saves each completed step in SQLite. During a five-request test, one execution claimed the lead and the other four returned busy. After a CRM failure, the next run reused the saved score.",
+      "Try the browser simulation with the Discord failure enabled. Clear the checkbox and replay the same lead to finish delivery. Replay once more to see the duplicate blocked."
     ],
     "visible": true,
-    "architecture": "Webhook → Gemini → Google Sheets → Conditional Discord alert",
+    "architecture": "n8n webhook → Python and SQLite → Gemini → Google Sheets → Discord",
     "order": 4,
     "discipline": "AI engineering",
     "style": "leads",
     "gallery": [
       {
+        "image": "assets/images/projects/lead-router-v2.png",
+        "caption": "AI Lead Router v2 simulation after a successful Discord replay"
+      },
+      {
         "image": "assets/images/projects/n8n-lead-agent.png",
-        "caption": "Lead qualification workflow in n8n"
+        "caption": "Original n8n lead qualification workflow"
       },
       {
         "image": "assets/images/projects/lead-qualification.webp",
@@ -255,12 +262,12 @@
       }
     ],
     "slug": "ai-lead-router",
-    "live": "https://n8n-lead-agent-gitu.onrender.com/",
-    "access": true,
-    "liveLabel": "Open n8n",
-    "liveNote": "The n8n workspace may require sign-in. Try the example below without an account.",
-    "seoTitle": "AI Lead Router – n8n and Gemini Automation",
-    "seoDescription": "See an n8n workflow score leads with Gemini, log them in Google Sheets and send sales alerts to Discord. Try the scoring threshold with sample leads."
+    "live": "https://hamza-ai-lead-router.vercel.app/",
+    "access": false,
+    "liveLabel": "Try demo",
+    "liveNote": "The simulation uses fixed examples in your browser. It sends no messages and requires no sign-in.",
+    "seoTitle": "AI Lead Router v2 – n8n, Gemini and Python",
+    "seoDescription": "Try a lead routing demo that recovers from a failed Discord alert. Explore the n8n workflow, Gemini scoring, Python logic and SQLite checkpoints."
   },
   {
     "title": "WhereWorks v3",
