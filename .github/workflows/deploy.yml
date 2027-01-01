@@ -39,7 +39,8 @@ jobs:
         run: |
           python tools/check_site.py
           mkdir -p _site/tools
-          cp -R index.html robots.txt sitemap.xml projects Hamza-Bin-Maqsood-Portfolio assets _site/
+  
+          cp -R index.html robots.txt sitemap.xml projects Hamza-Bin-Maqsood-Portfolio assets gymcrest _site/
           cp tools/preview.html _site/tools/
 
       - name: Configure GitHub Pages
